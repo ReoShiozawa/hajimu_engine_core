@@ -1,0 +1,15 @@
+name: Job completion regressions
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  job-fence:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DBUILD_JOB_TESTS=ON
+      - run: cmake --build build --target test_task_graph
+      - run: ctest --test-dir build -R test_task_graph --repeat until-fail:5 --output-on-failure
