@@ -1,5 +1,13 @@
 # はじむ Engine Core (jp-engine_core)
 
+**v1.1.1** | ECSの列確保とクエリ、親子変換を修正。実行中のジョブも完了待ちの対象にし、タスクグラフを再利用可能に。
+
+```sh
+hajimu pkg add engine_core
+hajimu pkg audit
+```
+
+
 **はじむ版 Unity** — C++20/23 によるデータ指向ゲームエンジンコア
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
