@@ -107,10 +107,11 @@ private:
 };
 
 // ── QueryBuilder::for_each テンプレート実装 ─────────────
-template <Component... Ts>
-void QueryBuilder::for_each(std::function<void(Entity, Ts&...)> func) const {
+template <Component... Ts, typename Func>
+void QueryBuilder::for_each(Func&& func) const {
     auto matches = execute();
     for (auto& m : matches) {
+        if (!(m.archetype->has_component(type_id<Ts>()) && ...)) continue;
         auto entities = m.archetype->entities();
         // 各コンポーネントのカラムポインタを取得
         std::tuple<Ts*...> ptrs{

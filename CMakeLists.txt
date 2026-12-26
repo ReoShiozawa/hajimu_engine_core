@@ -106,6 +106,9 @@ if(BUILD_TESTS)
     )
     target_link_libraries(test_ecs PRIVATE engine_core)
     add_test(NAME test_ecs COMMAND test_ecs)
+    add_executable(test_scene tests/test_scene.cpp)
+    target_link_libraries(test_scene PRIVATE engine_core)
+    add_test(NAME test_scene COMMAND test_scene)
 endif()
 
 # ── インストール ─────────────────────────────────────────

@@ -61,8 +61,9 @@ jobs:
           cmake -B build \
             -DHAJIMU_INCLUDE_DIR=$PWD/include \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_CXX_STANDARD=23
+            -DCMAKE_CXX_STANDARD=23 -DBUILD_TESTS=ON
           cmake --build build
+          ctest --test-dir build --output-on-failure
 
       # ── Windows (MSYS2 MINGW64 + GCC 13+ C++23) ──────
       - name: MSYS2 セットアップ (Windows)

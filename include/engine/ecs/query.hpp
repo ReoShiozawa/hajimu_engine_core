@@ -44,8 +44,8 @@ public:
     [[nodiscard]] std::vector<QueryMatch> execute() const;
 
     /// for_each: 各Entity の全コンポーネントに対してコールバック
-    template <Component... Ts>
-    void for_each(std::function<void(Entity, Ts&...)> func) const;
+    template <Component... Ts, typename Func>
+    void for_each(Func&& func) const;
 
 private:
     World&             world_;

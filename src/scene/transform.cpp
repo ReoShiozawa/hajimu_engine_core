@@ -95,7 +95,8 @@ static Mat4 mat4_multiply(const Mat4& a, const Mat4& b) {
         for (int j = 0; j < 4; ++j) {
             r.m[i * 4 + j] = 0;
             for (int k = 0; k < 4; ++k) {
-                r.m[i * 4 + j] += a.m[i * 4 + k] * b.m[k * 4 + j];
+                // Mat4 は列優先。親の回転・拡縮を子の平行移動にも適用する。
+                r.m[i * 4 + j] += a.m[k * 4 + j] * b.m[i * 4 + k];
             }
         }
     }

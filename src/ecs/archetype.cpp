@@ -19,7 +19,9 @@ static inline void engine_aligned_free(void* ptr) {
 }
 #else
 static inline void* engine_aligned_alloc(size_t align, size_t size) {
-    return std::aligned_alloc(align, size);
+    // posix_memalign はポインタ幅未満のアライメントを受け付けない。
+    void* ptr = nullptr;
+    return posix_memalign(&ptr, std::max(align, sizeof(void*)), size) == 0 ? ptr : nullptr;
 }
 static inline void engine_aligned_free(void* ptr) {
     std::free(ptr);

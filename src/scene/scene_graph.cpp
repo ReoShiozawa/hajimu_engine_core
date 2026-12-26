@@ -8,6 +8,9 @@
 namespace engine::scene {
 
 Entity SceneGraph::add_node(Entity entity, const std::string& name, Entity parent) {
+    // 重複や存在しない親は、現在の階層を変更せず拒否する。
+    if (!entity.valid() || find(entity) || (parent.valid() && !find(parent)))
+        return Entity::null();
     SceneNode node;
     node.entity = entity;
     node.name = name;
@@ -30,6 +33,13 @@ void SceneGraph::reparent(Entity entity, Entity new_parent) {
     auto it = nodes_.find(entity.id);
     if (it == nodes_.end()) return;
     auto& node = it->second;
+
+    if (new_parent == node.parent) return;
+    for (Entity p = new_parent; p.valid();) {
+        const auto* ancestor = find(p);
+        if (!ancestor || p == entity) return;
+        p = ancestor->parent;
+    }
 
     // 旧親から除去
     if (node.parent.valid()) {
@@ -100,6 +110,7 @@ Entity SceneGraph::find_by_name(const std::string& name) const {
 }
 
 void SceneGraph::traverse(Entity root, std::function<void(Entity, u32)> visitor) const {
+    if (!find(root) || !visitor) return;
     struct Frame { Entity entity; u32 depth; };
     std::vector<Frame> stack;
     stack.push_back({root, 0});
