@@ -1,7 +1,7 @@
 /**
  * engine/core/task_graph.hpp — Work-stealing タスクシステム
  *
- * JobSystem: ワーカースレッド群 + lock-free キュー
+ * JobSystem: ワーカースレッド群 + 排他制御されたキュー
  * TaskGraph: 依存関係のあるジョブのDAG実行
  */
 #pragma once
@@ -43,7 +43,8 @@ public:
     /// ジョブの完了を待つ
     void wait(Job* job);
 
-    /// 全ジョブ完了を待つ
+    /// 呼び出し側から、投入済みの全ジョブとその後続の完了を待つ。
+    /// 自分自身の完了を待たないよう、ジョブの関数内からは呼ばない。
     void wait_all();
 
     /// ワーカー数
@@ -52,13 +53,16 @@ public:
 private:
     void worker_loop(u32 id);
     Job* steal();
+    void run_job(Job* job);
 
     std::vector<std::thread>   workers_;
     std::vector<std::deque<Job*>> queues_;  // 各ワーカーのローカルキュー
     std::mutex                  mutex_;
     std::condition_variable     cv_;
     std::atomic<bool>           shutdown_{false};
-    std::atomic<u32>            active_jobs_{0};
+    // キューから取り出した後も、後続ジョブの投入が済むまで未完了に数える。
+    std::size_t                 outstanding_{0}; // mutex_ で保護
+    u32                         next_queue_{0};
 };
 
 // ── タスクグラフ (DAG) ──────────────────────────────────

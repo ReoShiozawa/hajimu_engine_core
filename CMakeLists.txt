@@ -108,6 +108,18 @@ if(BUILD_TESTS)
     add_test(NAME test_ecs COMMAND test_ecs)
 endif()
 
+# ジョブテストは ECS やプラグインのABIとは独立して実行できる。
+option(BUILD_JOB_TESTS "ジョブの完了・再実行テストをビルドする" OFF)
+if(BUILD_JOB_TESTS OR BUILD_TESTS)
+    enable_testing()
+    find_package(Threads REQUIRED)
+    add_executable(test_task_graph tests/test_task_graph.cpp src/core/task_graph.cpp src/core/log.cpp)
+    target_include_directories(test_task_graph PRIVATE ${CMAKE_SOURCE_DIR}/include)
+    target_link_libraries(test_task_graph PRIVATE Threads::Threads)
+    add_test(NAME test_task_graph COMMAND test_task_graph)
+    set_tests_properties(test_task_graph PROPERTIES TIMEOUT 15)
+endif()
+
 # ── インストール ─────────────────────────────────────────
 install(TARGETS engine_core
     LIBRARY DESTINATION lib
