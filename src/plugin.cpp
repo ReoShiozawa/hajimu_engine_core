@@ -721,7 +721,7 @@ HAJIMU_PLUGIN_ABI_EXPORT()
 HAJIMU_PLUGIN_EXPORT HajimuPluginInfo* hajimu_plugin_init(void) {
     static HajimuPluginInfo info = {
         .name         = "engine_core",
-        .version      = "1.1.2",
+        .version      = "1.2.0",
         .author       = "はじむ開発チーム",
         .description  = "はじむ Engine Core — ゲームエンジンコアパッケージ (ECS+スクリプトコンポーネント, Scene, Physics, Render, Input, VFS)",
         .functions    = engine_functions,
