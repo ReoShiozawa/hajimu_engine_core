@@ -109,6 +109,9 @@ if(BUILD_TESTS)
     add_executable(test_scene tests/test_scene.cpp)
     target_link_libraries(test_scene PRIVATE engine_core)
     add_test(NAME test_scene COMMAND test_scene)
+    add_executable(test_affine tests/test_affine.cpp)
+    target_include_directories(test_affine PRIVATE ${CMAKE_SOURCE_DIR}/include)
+    add_test(NAME test_affine COMMAND test_affine)
 endif()
 
 # ジョブテストは ECS やプラグインのABIとは独立して実行できる。

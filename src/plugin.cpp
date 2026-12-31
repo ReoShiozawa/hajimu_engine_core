@@ -8,6 +8,7 @@
 extern "C" {
 #include "hajimu_plugin.h"
 }
+#include <cmath>
 
 #include <engine/engine.hpp>
 #include <string>
@@ -103,7 +104,8 @@ static std::string sc_to_csv(const std::vector<float>& v) {
 // ── ヘルパー ────────────────────────────────────────────
 
 static Entity resolve_entity(Value* argv) {
-    if (argv[0].type == VALUE_NUMBER) {
+    if (argv[0].type == VALUE_NUMBER && argv[0].number>=0 && argv[0].number<=9007199254740991.0 &&
+        std::floor(argv[0].number)==argv[0].number) {
         u64 id = static_cast<u64>(argv[0].number);
         return Entity{id};
     }
@@ -162,6 +164,7 @@ static Value fn_entity_spawn(int argc, Value* argv) {
     (void)argc; (void)argv;
     if (!g_world) return hajimu_null();
     Entity e = g_world->spawn();
+    if(e.id>9007199254740991ULL) {g_world->despawn(e);return hajimu_null();}
     g_entities[e.id] = e;
     return entity_to_value(e);
 }
@@ -170,8 +173,11 @@ static Value fn_entity_despawn(int argc, Value* argv) {
     (void)argc;
     if (!g_world) return hajimu_null();
     Entity e = resolve_entity(argv);
+    if(!g_world->alive(e))return hajimu_null();
+    if(g_scene)g_scene->remove_node(e);
     g_world->despawn(e);
     g_entities.erase(e.id);
+    g_sc_data.erase(e.id);g_sc_mask.erase(e.id);g_sc_query.clear();
     return hajimu_null();
 }
 
@@ -193,18 +199,20 @@ static Value fn_entity_count(int argc, Value* argv) {
 // =============================================================================
 
 static Value fn_scene_add(int argc, Value* argv) {
-    if (!g_scene) return hajimu_null();
+    if (!g_scene || !g_world) return hajimu_null();
     Entity e = resolve_entity(argv);
+    if(!g_world->alive(e))return hajimu_null();
     std::string name = "Node";
     if (argc >= 2 && argv[1].type == VALUE_STRING) {
         name = std::string(argv[1].string.data, argv[1].string.byte_length);
     }
     Entity parent = Entity::null();
     if (argc >= 3 && argv[2].type == VALUE_NUMBER) {
-        parent = Entity{static_cast<u64>(argv[2].number)};
+        parent = resolve_entity(argv+2);
+        if(argv[2].number!=0 && !parent.valid())return hajimu_null();
     }
-    g_scene->add_node(e, name, parent);
-    return entity_to_value(e);
+    Entity added=g_scene->add_node(e,name,parent);
+    return added.valid()?entity_to_value(added):hajimu_null();
 }
 
 static Value fn_scene_remove(int argc, Value* argv) {
@@ -228,7 +236,8 @@ static Value fn_scene_find(int argc, Value* argv) {
 static Value fn_scene_reparent(int argc, Value* argv) {
     if (!g_scene || argc < 2) return hajimu_null();
     Entity child = resolve_entity(argv);
-    Entity parent = Entity{static_cast<u64>(argv[1].number)};
+    Entity parent = resolve_entity(argv+1);
+    if(argv[1].type!=VALUE_NUMBER||(argv[1].number!=0 && !parent.valid()))return hajimu_null();
     g_scene->reparent(child, parent);
     return hajimu_null();
 }
@@ -615,7 +624,20 @@ static Value fn_sc_world_clear(int argc, Value* argv) {
 // 関数テーブル
 // =============================================================================
 
+#include "affine_bindings.hpp"
 static HajimuPluginFunc engine_functions[] = {
+    {"配置行列",fn_affine_trs,3,3},
+    {"配置合成",fn_affine_compose,2,2},
+    {"配置逆行列",fn_affine_inverse,1,1},
+    {"配置点変換",fn_affine_point,2,2},
+    {"配置方向変換",fn_affine_direction,2,2},
+    {"配置法線変換",fn_affine_normal,2,2},
+    {"四元数軸角",fn_quat_axis,2,2},
+    {"四元数合成",fn_quat_compose,2,2},
+    {"四元数補間",fn_quat_interpolate,3,3},
+    {"座標系変換行列",fn_affine_basis,3,3},
+    {"階層世界行列",fn_affine_hierarchy,2,2},
+    {"配置点列変換",fn_affine_points,2,2},
     // ── エンジン管理 ────────────────────────────────────
     {"エンジン初期化",         fn_engine_init,        0, 0},
     {"エンジン終了",           fn_engine_shutdown,     0, 0},
