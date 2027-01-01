@@ -16,6 +16,9 @@ extern "C" {
 #include <cstring>
 #include <unordered_map>
 
+#include <engine/scene/precision_points.hpp>
+static engine::scene::precision::Store g_precision_points;
+
 using namespace engine;
 using namespace engine::ecs;
 using namespace engine::scene;
@@ -121,6 +124,7 @@ static Value entity_to_value(Entity e) {
 // =============================================================================
 
 static Value fn_engine_init(int argc, Value* argv) {
+    g_precision_points.clear();
     (void)argc; (void)argv;
     g_world = std::make_unique<World>();
     g_scene = std::make_unique<SceneGraph>();
@@ -136,6 +140,7 @@ static Value fn_engine_init(int argc, Value* argv) {
 }
 
 static Value fn_engine_shutdown(int argc, Value* argv) {
+    g_precision_points.clear();
     (void)argc; (void)argv;
     g_physics.reset();
     g_render_graph.reset();
@@ -610,6 +615,7 @@ static Value fn_sc_mask_make(int argc, Value* argv) {
 
 // ワールドクリア (エンティティ + スクリプトコンポーネントデータを消去)
 static Value fn_sc_world_clear(int argc, Value* argv) {
+    g_precision_points.clear();
     (void)argc; (void)argv;
     if (g_world) {
         // World を再作成して全 Entity を削除
@@ -625,7 +631,16 @@ static Value fn_sc_world_clear(int argc, Value* argv) {
 // =============================================================================
 
 #include "affine_bindings.hpp"
+#include "precision_bindings.hpp"
 static HajimuPluginFunc engine_functions[] = {
+    {"精密点列作成",point_resource<PointOp::create>,1,1},
+    {"精密点列共有",point_resource<PointOp::share>,1,1},
+    {"精密点列解放",point_resource<PointOp::close>,1,1},
+    {"精密点列世代",point_resource<PointOp::revision>,1,1},
+    {"精密点列取得",point_resource<PointOp::read>,4,4},
+    {"精密点列更新",point_resource<PointOp::update>,4,4},
+    {"精密点列差分",point_resource<PointOp::changes>,2,2},
+    {"表示点列取得",point_resource<PointOp::display>,7,7},
     {"配置行列",fn_affine_trs,3,3},
     {"配置合成",fn_affine_compose,2,2},
     {"配置逆行列",fn_affine_inverse,1,1},
@@ -721,7 +736,7 @@ HAJIMU_PLUGIN_ABI_EXPORT()
 HAJIMU_PLUGIN_EXPORT HajimuPluginInfo* hajimu_plugin_init(void) {
     static HajimuPluginInfo info = {
         .name         = "engine_core",
-        .version      = "1.2.0",
+        .version      = "1.3.0",
         .author       = "はじむ開発チーム",
         .description  = "はじむ Engine Core — ゲームエンジンコアパッケージ (ECS+スクリプトコンポーネント, Scene, Physics, Render, Input, VFS)",
         .functions    = engine_functions,
