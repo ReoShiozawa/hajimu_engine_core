@@ -12,6 +12,7 @@
 #include <vector>
 #include <unordered_map>
 #include <mutex>
+#include <memory>
 
 namespace engine::resource {
 
@@ -42,12 +43,22 @@ public:
         return AssetHandle<T>{id};
     }
 
-    /// アセットデータ取得
+    /// 既存の非所有 API。別スレッドの unload/gc と同時に使う場合は pin を使う。
     template <typename T>
     [[nodiscard]] T* get(AssetHandle<T> handle) {
-        auto* entry = find_entry(handle.id());
-        return entry ? static_cast<T*>(entry->data) : nullptr;
+        return static_cast<T*>(pin_raw(handle.id(), type_id<T>()).get());
     }
+
+    /// 取得時に型とロード状態を検証する。解除された ID から新たな pin は作れないが、
+    /// 既存の読取り参照は、最後の利用者が手放すまで有効（再読込みやコピーは不要）。
+    template <typename T>
+    [[nodiscard]] std::shared_ptr<const T> pin(AssetHandle<T> handle) const {
+        return std::static_pointer_cast<const T>(pin_raw(handle.id(), type_id<T>()));
+    }
+
+    // 明示的な利用者数。handle の値コピー自体は参照数を変更しない。
+    bool retain_ref(u64 asset_id);
+    bool release_ref(u64 asset_id);
 
     /// アセット解放
     void unload(u64 asset_id);
@@ -64,15 +75,20 @@ public:
 private:
     u64  load_raw(const std::string& path, TypeID type);
     u64  load_raw_sync(const std::string& path, TypeID type);
-    AssetEntry* find_entry(u64 id);
+    struct Record {
+        AssetEntry asset;
+        std::shared_ptr<void> owner;
+    };
+    struct Codec { LoaderFn load; UnloaderFn unload; };
+    u64 start(const std::string&, TypeID, bool queue);
+    void complete(u64 id);
+    std::shared_ptr<void> pin_raw(u64 id, TypeID type) const;
 
     VFS&                                    vfs_;
-    std::unordered_map<u64, AssetEntry>     assets_;
-    std::unordered_map<TypeID, LoaderFn>    loaders_;
-    std::unordered_map<TypeID, UnloaderFn>  unloaders_;
+    std::unordered_map<u64, Record>     assets_;
+    std::unordered_map<TypeID, std::shared_ptr<const Codec>> codecs_;
     std::vector<u64>                        pending_;
-    u64                                     next_id_ = 1;
-    std::mutex                              mutex_;
+    mutable std::mutex                      mutex_;
 };
 
 } // namespace engine::resource
