@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(engine_core VERSION 1.2.0 LANGUAGES CXX)
+project(engine_core VERSION 1.3.0 LANGUAGES CXX)
 
 # ── C++20 必須 ──────────────────────────────────────────
 set(CMAKE_CXX_STANDARD 23)
@@ -112,6 +112,15 @@ if(BUILD_TESTS)
     add_executable(test_affine tests/test_affine.cpp)
     target_include_directories(test_affine PRIVATE ${CMAKE_SOURCE_DIR}/include)
     add_test(NAME test_affine COMMAND test_affine)
+    find_package(Threads REQUIRED)
+    add_executable(test_precision_points tests/test_precision_points.cpp)
+    target_include_directories(test_precision_points PRIVATE ${CMAKE_SOURCE_DIR}/include)
+    target_link_libraries(test_precision_points PRIVATE Threads::Threads)
+    add_test(NAME test_precision_points COMMAND test_precision_points)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(DEFINED ENV{HAJIMU} AND Python3_Interpreter_FOUND)
+        add_test(NAME test_precision_runtime COMMAND ${CMAKE_COMMAND} -E env "ENGINE_PLUGIN=$<TARGET_FILE:engine_core>" ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/precise_display.py)
+    endif()
 endif()
 
 # ジョブテストは ECS やプラグインのABIとは独立して実行できる。
